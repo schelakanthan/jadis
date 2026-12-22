@@ -15,7 +15,8 @@ interface PasswordInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, id, hideLabel = false, className = '', ...props }, ref) => {
     const [visible, setVisible] = useState(false);
-    const fieldId = id ?? `password-${label.toLowerCase().replace(/\s+/g, '-')}`;
+    const fieldId =
+      id ?? `password-${(label ?? '').toLowerCase().replace(/\s+/g, '-')}`;
     const errorId = error ? `${fieldId}-error` : undefined;
 
     return (
