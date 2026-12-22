@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { Loader2 } from 'lucide-react';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import Sidebar from '../components/dashboard/Sidebar';
 import Header from '../components/dashboard/Header';
 import WelcomeSection from '../components/dashboard/WelcomeSection';
@@ -28,6 +29,13 @@ import { getCurrentUser, getProfile, type CurrentUser, type Profile } from '../l
 
 const TASKS_STORAGE_KEY = 'jadis.demo.tasks.v1';
 const NOTIFS_STORAGE_KEY = 'jadis.demo.notifications.v1';
+
+const STATUS_MAP: Record<string, StudentProfile['status']> = {
+  'Prospective Student': 'Prospective Student',
+  Applicant: 'Applicant',
+  Admitted: 'Admitted',
+  Enrolled: 'Enrolled',
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -81,9 +89,11 @@ export default function DashboardPage() {
 
     // React to auth changes (logout in another tab, token expiry)
     const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) router.replace('/login');
-    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, session: Session | null) => {
+        if (!session) router.replace('/login');
+      }
+    );
 
     return () => {
       mounted = false;
@@ -172,16 +182,17 @@ export default function DashboardPage() {
     (user?.email?.[0] ?? '?').toUpperCase();
 
   const displayProfile: StudentProfile = {
+    id: profile?.id ?? user?.id ?? '',
     firstName,
     lastName,
     email: user?.email ?? '',
     avatarInitials: initials,
-    status: profile?.study_status ?? 'Student',
-    // Optional fields — add any that your StudentProfile type requires:
-    // university: profile?.university ?? '',
-    // city: profile?.current_city ?? '',
-    // country: profile?.country_of_origin ?? '',
-  } as StudentProfile;
+    status: STATUS_MAP[profile?.study_status ?? ''] ?? 'Prospective Student',
+    university: profile?.university ?? null,
+    city: profile?.current_city ?? null,
+    countryOfOrigin: profile?.country_of_origin ?? '',
+    isDemo: false,
+  };
 
   return (
     <div className="min-h-screen bg-[#080B14] text-[#F8FAFC] antialiased selection:bg-[#8B5CF6]/30 selection:text-white">

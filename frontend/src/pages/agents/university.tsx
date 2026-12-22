@@ -21,6 +21,7 @@ interface Filters {
   fees: string;
   semester: string;
   subject: string;
+  location: string;
 }
 
 interface SearchResponse {
@@ -43,61 +44,71 @@ export default function UniversityAgent() {
   const [showAll, setShowAll] = useState(false);
   const [displayLimit, setDisplayLimit] = useState(20);
   const [showFilters, setShowFilters] = useState(false);
-  const [groqStatus, setGroqStatus] = useState<{groq_configured: boolean} | null>(null);
+  const [groqStatus, setGroqStatus] = useState<{ groq_configured: boolean } | null>(null);
   const [filters, setFilters] = useState<Filters>({
     degree: "both",
     language: "both",
     fees: "any",
     semester: "both",
-    subject: ""
+    subject: "",
+    location: "",
   });
 
   // Check GROQ status on load
   useEffect(() => {
     axios.get("http://127.0.0.1:8000/groq-status")
       .then(res => setGroqStatus(res.data))
-      .catch(() => setGroqStatus({groq_configured: false}));
-    
+      .catch(() => setGroqStatus({ groq_configured: false }));
+
     // Get database stats
     axios.get("http://127.0.0.1:8000/universities/stats")
       .then(res => setTotalInDB(res.data.total_programs || 0))
       .catch(() => {});
   }, []);
 
-  const searchUniversities = async () => {
-    if (!query.trim()) return;
-    
+  const searchUniversities = async (overrideQuery?: string, overrideFilters?: Filters) => {
+    const q = (overrideQuery ?? query).trim();
+    if (!q) return;
+
+    const f = overrideFilters ?? filters;
+
     setLoading(true);
     setError("");
     setShowAll(false);
     setDisplayLimit(20);
-    
+
     try {
       // Build search query with filters
-      let searchQuery = query;
-      if (filters.degree !== "both") searchQuery += ` ${filters.degree}`;
-      if (filters.language !== "both") searchQuery += ` ${filters.language}`;
-      if (filters.fees === "free") searchQuery += ` no fees`;
-      if (filters.semester !== "both") searchQuery += ` ${filters.semester}`;
-      if (filters.subject) searchQuery += ` ${filters.subject}`;
-      
+      let searchQuery = q;
+      if (f.degree !== "both") searchQuery += ` ${f.degree}`;
+      if (f.language !== "both") searchQuery += ` ${f.language}`;
+      if (f.fees === "free") searchQuery += ` no fees`;
+      if (f.semester !== "both") searchQuery += ` ${f.semester}`;
+      if (f.subject) searchQuery += ` ${f.subject}`;
+      if (f.location) searchQuery += ` ${f.location}`;
+
       // Use the endpoint that returns ALL results
-      const res = await axios.post<SearchResponse>("http://127.0.0.1:8000/search-universities-all", { 
-        query: searchQuery,
-        limit: null  // Get all results, paginate on frontend
-      });
-      
+      const res = await axios.post<SearchResponse>(
+        "http://127.0.0.1:8000/search-universities-all",
+        {
+          query: searchQuery,
+          limit: null, // Get all results, paginate on frontend
+        }
+      );
+
       setUniversities(res.data.universities || []);
       setAnalysis(res.data.analysis || "");
       setTotalFound(res.data.total_found || 0);
-      
+
       if (res.data.universities?.length === 0) {
         setError("No universities found. Try different search terms or filters.");
       }
     } catch (err: any) {
       console.error("Error searching universities:", err);
       if (err.response) {
-        setError(`Server error: ${err.response.status} - ${err.response.data?.detail || "Unknown error"}`);
+        setError(
+          `Server error: ${err.response.status} - ${err.response.data?.detail || "Unknown error"}`
+        );
       } else if (err.request) {
         setError("Cannot connect to backend. Make sure the server is running on port 8000");
       } else {
@@ -124,7 +135,7 @@ export default function UniversityAgent() {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !loading) {
+    if (e.key === "Enter" && !loading) {
       searchUniversities();
     }
   };
@@ -135,11 +146,14 @@ export default function UniversityAgent() {
       language: "both",
       fees: "any",
       semester: "both",
-      subject: ""
+      subject: "",
+      location: "",
     });
   };
 
-  const displayedUniversities = showAll ? universities : universities.slice(0, displayLimit);
+  const displayedUniversities = showAll
+    ? universities
+    : universities.slice(0, displayLimit);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
@@ -190,32 +204,33 @@ export default function UniversityAgent() {
               )}
             </div>
             <button
-              onClick={searchUniversities}
+              onClick={() => searchUniversities()}
               disabled={loading || !query.trim()}
               className="bg-gradient-to-r from-purple-500 to-pink-500 px-8 py-4 rounded-lg font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-[1.02]"
             >
-              {loading ? 'Searching...' : '🔍 Search'}
+              {loading ? "Searching..." : "🔍 Search"}
             </button>
           </div>
-          
+
           {/* Filter Toggle */}
           <button
             onClick={() => setShowFilters(!showFilters)}
             className="mt-3 text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1 mx-auto"
           >
-            <span>⚙️</span> {showFilters ? "Hide Advanced Filters" : "Show Advanced Filters"}
+            <span>⚙️</span>{" "}
+            {showFilters ? "Hide Advanced Filters" : "Show Advanced Filters"}
           </button>
         </div>
 
         {/* Advanced Filters */}
         {showFilters && (
           <div className="max-w-3xl mx-auto mb-6 p-5 bg-gray-800/30 rounded-xl border border-gray-700">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div>
                 <label className="text-xs text-gray-400 block mb-1">🎓 Degree</label>
                 <select
                   value={filters.degree}
-                  onChange={(e) => setFilters({...filters, degree: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, degree: e.target.value })}
                   className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm"
                 >
                   <option value="both">Both</option>
@@ -227,7 +242,7 @@ export default function UniversityAgent() {
                 <label className="text-xs text-gray-400 block mb-1">🌐 Language</label>
                 <select
                   value={filters.language}
-                  onChange={(e) => setFilters({...filters, language: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, language: e.target.value })}
                   className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm"
                 >
                   <option value="both">Both</option>
@@ -239,7 +254,7 @@ export default function UniversityAgent() {
                 <label className="text-xs text-gray-400 block mb-1">💰 Fees</label>
                 <select
                   value={filters.fees}
-                  onChange={(e) => setFilters({...filters, fees: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, fees: e.target.value })}
                   className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm"
                 >
                   <option value="any">Any</option>
@@ -250,7 +265,7 @@ export default function UniversityAgent() {
                 <label className="text-xs text-gray-400 block mb-1">📅 Semester</label>
                 <select
                   value={filters.semester}
-                  onChange={(e) => setFilters({...filters, semester: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, semester: e.target.value })}
                   className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm"
                 >
                   <option value="both">Both</option>
@@ -263,8 +278,18 @@ export default function UniversityAgent() {
                 <input
                   type="text"
                   value={filters.subject}
-                  onChange={(e) => setFilters({...filters, subject: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, subject: e.target.value })}
                   placeholder="AI, Robotics, CS..."
+                  className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm placeholder-gray-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-400 block mb-1">📍 Location</label>
+                <input
+                  type="text"
+                  value={filters.location}
+                  onChange={(e) => setFilters({ ...filters, location: e.target.value })}
+                  placeholder="Berlin, Munich..."
                   className="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white text-sm placeholder-gray-500"
                 />
               </div>
@@ -305,7 +330,8 @@ export default function UniversityAgent() {
                 Found {totalFound.toLocaleString()} Programs
               </h2>
               <p className="text-sm text-gray-400 mt-1">
-                {totalInDB > 0 && `Searching through ${totalInDB.toLocaleString()} total programs in Germany`}
+                {totalInDB > 0 &&
+                  `Searching through ${totalInDB.toLocaleString()} total programs in Germany`}
               </p>
             </div>
             <div className="flex gap-3 flex-wrap">
@@ -337,8 +363,8 @@ export default function UniversityAgent() {
           <>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {displayedUniversities.map((uni, i) => (
-                <div 
-                  key={i} 
+                <div
+                  key={i}
                   className="group bg-gray-800/50 backdrop-blur-sm rounded-xl p-5 border border-gray-700 hover:border-purple-500 transition-all duration-300 hover:transform hover:scale-[1.02]"
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -358,15 +384,15 @@ export default function UniversityAgent() {
                       )}
                     </div>
                   </div>
-                  
+
                   <p className="text-sm text-gray-400 mb-2 flex items-center gap-1">
                     <span>🏛️</span> {uni.university}
                   </p>
-                  
+
                   <p className="text-sm text-gray-400 mb-3 flex items-center gap-1">
                     <span>📍</span> {uni.location}
                   </p>
-                  
+
                   <div className="flex flex-wrap gap-2 mb-3">
                     <span className="text-xs px-2 py-1 bg-gray-700 rounded-full text-gray-300">
                       🎓 {uni.degree}
@@ -383,17 +409,17 @@ export default function UniversityAgent() {
                       </span>
                     )}
                   </div>
-                  
+
                   {uni.description && (
                     <p className="text-sm text-gray-400 mb-4 line-clamp-2">
                       {uni.description}
                     </p>
                   )}
-                  
+
                   {uni.apply_link && uni.apply_link !== "#" && (
-                    <a 
-                      href={uni.apply_link} 
-                      target="_blank" 
+                    <a
+                      href={uni.apply_link}
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-blue-400 text-sm hover:text-blue-300 transition-colors"
                     >
@@ -403,7 +429,7 @@ export default function UniversityAgent() {
                 </div>
               ))}
             </div>
-            
+
             {/* Load More Button */}
             {!showAll && totalFound > displayLimit && (
               <div className="text-center mt-8">
@@ -422,13 +448,22 @@ export default function UniversityAgent() {
         {!loading && !error && universities.length === 0 && query && (
           <div className="text-center py-12">
             <div className="text-6xl mb-4">🔍</div>
-            <p className="text-gray-400">No universities found. Try different search terms or filters.</p>
+            <p className="text-gray-400">
+              No universities found. Try different search terms or filters.
+            </p>
             <div className="mt-4 flex flex-wrap gap-2 justify-center">
               <button
                 onClick={() => {
-                  setQuery("master in artificial intelligence English");
-                  setFilters({...filters, degree: "master", language: "english", subject: "AI"});
-                  setTimeout(() => searchUniversities(), 100);
+                  const q = "master in artificial intelligence English";
+                  const f: Filters = {
+                    ...filters,
+                    degree: "master",
+                    language: "english",
+                    subject: "AI",
+                  };
+                  setQuery(q);
+                  setFilters(f);
+                  searchUniversities(q, f);
                 }}
                 className="text-xs px-3 py-1 bg-gray-800 rounded-full hover:bg-gray-700"
               >
@@ -436,9 +471,11 @@ export default function UniversityAgent() {
               </button>
               <button
                 onClick={() => {
-                  setQuery("robotics no fees");
-                  setFilters({...filters, fees: "free", subject: "robotics"});
-                  setTimeout(() => searchUniversities(), 100);
+                  const q = "robotics no fees";
+                  const f: Filters = { ...filters, fees: "free", subject: "robotics" };
+                  setQuery(q);
+                  setFilters(f);
+                  searchUniversities(q, f);
                 }}
                 className="text-xs px-3 py-1 bg-gray-800 rounded-full hover:bg-gray-700"
               >
@@ -446,9 +483,16 @@ export default function UniversityAgent() {
               </button>
               <button
                 onClick={() => {
-                  setQuery("data science bachelor English Berlin");
-                  setFilters({...filters, degree: "bachelor", language: "english", location: "Berlin"});
-                  setTimeout(() => searchUniversities(), 100);
+                  const q = "data science bachelor English Berlin";
+                  const f: Filters = {
+                    ...filters,
+                    degree: "bachelor",
+                    language: "english",
+                    location: "Berlin",
+                  };
+                  setQuery(q);
+                  setFilters(f);
+                  searchUniversities(q, f);
                 }}
                 className="text-xs px-3 py-1 bg-gray-800 rounded-full hover:bg-gray-700"
               >
