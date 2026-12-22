@@ -1,1 +1,9 @@
-{"/_app":"pages/_app.js","/_error":"pages/_error.js","/agents/CostOfLivingAgent":"pages/agents/CostOfLivingAgent.html","/agents/LanguageAgent":"pages/agents/LanguageAgent.html","/agents/ScholarshipAgent":"pages/agents/ScholarshipAgent.html","/_document":"pages/_document.js","/agents/CareerAgent":"pages/agents/CareerAgent.html","/agents/TransportAgent":"pages/agents/TransportAgent.html","/agents/TaxAgent":"pages/agents/TaxAgent.html","/agents/VisaAgent":"pages/agents/VisaAgent.html","/agents/BankingAgent":"pages/agents/BankingAgent.html","/api/status":"pages/api/status.js","/agents/university":"pages/agents/university.html","/components/Navbar":"pages/components/Navbar.html","/components/auth/AuthLayout":"pages/components/auth/AuthLayout.html","/agents/DeadlineAgent":"pages/agents/DeadlineAgent.html","/agents/form":"pages/agents/form.html","/agents/room":"pages/agents/room.html","/auth/callback":"pages/auth/callback.html","/components/auth/SocialLogin":"pages/components/auth/SocialLogin.html","/components/auth/AuthLogo":"pages/components/auth/AuthLogo.html","/components/auth/PasswordInput":"pages/components/auth/PasswordInput.html","/dashboard/agents":"pages/dashboard/agents.html","/dashboard":"pages/dashboard.html","/dashboard/jobs":"pages/dashboard/jobs.html","/forgot-password/page":"pages/forgot-password/page.html","/dashboard/universities":"pages/dashboard/universities.html","/agents":"pages/agents.html","/":"pages/index.html","/login":"pages/login.html","/update-password":"pages/update-password.html","/signup":"pages/signup.html","/dashboard/housing":"pages/dashboard/housing.html","/404":"pages/404.html"}
+{
+  "/_app": "pages/_app.js",
+  "/_error": "pages/_error.js",
+  "/_document": "pages/_document.js",
+  "/dashboard/universities": "pages/dashboard/universities.js",
+  "/": "pages/index.js",
+  "/login": "pages/login.js",
+  "/dashboard": "pages/dashboard.js"
+}
