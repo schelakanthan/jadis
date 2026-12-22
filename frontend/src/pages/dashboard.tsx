@@ -42,6 +42,7 @@ export default function DashboardPage() {
 
   /* ── Auth state ── */
   const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
@@ -55,49 +56,59 @@ export default function DashboardPage() {
   /* ── Auth guard: verify Supabase session + FastAPI identity ── */
   useEffect(() => {
     let mounted = true;
+    let unsubscribe: (() => void) | undefined;
 
     const checkAuth = async () => {
-      const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
+      try {
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
 
-      if (!session) {
-        router.replace('/login');
-        return;
+        if (!session) {
+          router.replace('/login');
+          return;
+        }
+
+        // Verify the JWT against the FastAPI backend
+        const verifiedUser = await getCurrentUser();
+        if (!mounted) return;
+
+        if (!verifiedUser) {
+          // Backend rejected the token — clear the local session
+          await supabase.auth.signOut();
+          router.replace('/login');
+          return;
+        }
+
+        setUser(verifiedUser);
+
+        // Fetch the profile (created by the DB trigger on signup)
+        const p = await getProfile();
+        if (mounted) setProfile(p);
+
+        // React to auth changes (logout in another tab, token expiry)
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(
+          (_event: AuthChangeEvent, session: Session | null) => {
+            if (!session) router.replace('/login');
+          }
+        );
+        unsubscribe = () => subscription.unsubscribe();
+      } catch (err) {
+        if (!mounted) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Failed to initialize authentication.';
+        setAuthError(message);
+      } finally {
+        if (mounted) setAuthLoading(false);
       }
-
-      // Verify the JWT against the FastAPI backend
-      const verifiedUser = await getCurrentUser();
-      if (!mounted) return;
-
-      if (!verifiedUser) {
-        // Backend rejected the token — clear the local session
-        await supabase.auth.signOut();
-        router.replace('/login');
-        return;
-      }
-
-      setUser(verifiedUser);
-
-      // Fetch the profile (created by the DB trigger on signup)
-      const p = await getProfile();
-      if (mounted) setProfile(p);
-
-      if (mounted) setAuthLoading(false);
     };
 
     checkAuth();
 
-    // React to auth changes (logout in another tab, token expiry)
-    const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event: AuthChangeEvent, session: Session | null) => {
-        if (!session) router.replace('/login');
-      }
-    );
-
     return () => {
       mounted = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [router]);
 
@@ -149,8 +160,12 @@ export default function DashboardPage() {
   }, []);
 
   const handleLogout = useCallback(async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      /* fall through to redirect */
+    }
     router.replace('/login');
   }, [router]);
 
@@ -168,6 +183,30 @@ export default function DashboardPage() {
         <div className="flex items-center gap-2 text-sm text-[#94A3B8]">
           <Loader2 className="h-4 w-4 animate-spin" />
           Verifying your session…
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Config / auth error screen ── */
+  if (authError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080B14] p-6 text-[#F8FAFC]">
+        <div className="max-w-md rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <p className="text-sm font-semibold text-rose-400">Configuration error</p>
+          <p className="mt-2 break-words text-xs text-[#94A3B8]">{authError}</p>
+          <p className="mt-3 text-[11px] text-[#64748B]">
+            Check that <code className="text-[#A78BFA]">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+            <code className="text-[#A78BFA]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are set in your
+            Vercel project, then trigger a new deployment.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-[#8B5CF6] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#7C3AED]"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
