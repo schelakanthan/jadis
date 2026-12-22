@@ -10,11 +10,12 @@ async function getAccessToken(): Promise<string | null> {
 
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = await getAccessToken()
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {}),
+
+  const headers = new Headers(options.headers)
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
   }
-  if (token) headers['Authorization'] = `Bearer ${token}`
+  if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
   if (!res.ok) {
@@ -42,8 +43,6 @@ export interface Profile {
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const token = await getAccessToken()
-  if (!token) return null
   try {
     const data = await apiFetch<{ user: CurrentUser }>('/api/v1/auth/me')
     return data.user
@@ -53,8 +52,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export async function getProfile(): Promise<Profile | null> {
-  const token = await getAccessToken()
-  if (!token) return null
   try {
     return await apiFetch<Profile>('/api/v1/auth/profile')
   } catch {
