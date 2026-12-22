@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom Global Styles */
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900;
+    min-height: 100vh;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(31, 41, 55, 0.5);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.5);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.8);
+}
+
+/* Smooth Transitions */
+* {
+  transition: all 0.2s ease;
+}
+
+/* Custom Utility Classes */
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent;
+  }
+  
+  .card-hover {
+    @apply transition-transform duration-300 hover:scale-105;
+  }
+}
+
+/* ================= JADIS Enchanted Winter System ================= */
+
+/* Snowflake keyframes */
+@keyframes snow-fall {
+  0%   { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift, 20px), 110vh, 0) rotate(360deg); }
+}
+
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cfefff 60%, rgba(165, 216, 243, 0) 100%);
+  box-shadow: 0 0 6px rgba(165, 216, 243, 0.6);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.snowflake-far { animation-name: snow-fall; }
+.snowflake-near { animation-name: snow-fall; }
+
+/* Slow mist drift */
+@keyframes mist-drift {
+  0%   { transform: translateX(-5%) scale(1.05); }
+  50%  { transform: translateX(5%)  scale(1.15); }
+  100% { transform: translateX(-5%) scale(1.05); }
+}
+.mist-drift { animation: mist-drift 40s ease-in-out infinite; }
+
+/* Lantern glow pulse */
+@keyframes lantern-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 0.95; transform: scale(1.08); }
+}
+.lantern-pulse { animation: lantern-pulse 5s ease-in-out infinite; }
+
+/* Brand name shimmer */
+@keyframes brand-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.brand-shimmer {
+  background: linear-gradient(100deg, #DDE8F0 0%, #A5D8F3 20%, #FFFFFF 40%, #8B5CF6 60%, #A5D8F3 80%, #DDE8F0 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brand-shimmer 8s linear infinite;
+}
+
+/* Journey line glow for How-it-works nodes */
+@keyframes node-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.45), 0 0 18px rgba(165, 216, 243, 0.35); }
+  50%      { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0), 0 0 26px rgba(165, 216, 243, 0.55); }
+}
+.node-pulse { animation: node-pulse 3.2s ease-in-out infinite; }
+
+/* Connection line draw (for AI Intelligence hub) */
+@keyframes line-draw {
+  from { stroke-dashoffset: 400; }
+  to   { stroke-dashoffset: 0; }
+}
+.line-draw {
+  stroke-dasharray: 400;
+  animation: line-draw 2.6s ease-out forwards;
+}
+
+/* ============ Reduced motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .mist-drift,
+  .lantern-pulse,
+  .brand-shimmer,
+  .node-pulse,
+  .line-draw {
+    animation: none !important;
+  }
+  .snowflake { display: none; }
+}
+
+/* Hide snow on small screens for performance */
+@media (max-width: 640px) {
+  .snowflake-near { display: none; }
+  .snowflake-far  { opacity: 0.35 !important; }
+}
