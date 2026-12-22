@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { createClient } from '@/lib/supabase/client';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 
 const NAV_LINKS = [
   { label: 'Home', href: '#home' },
@@ -51,12 +52,19 @@ export default function Navbar() {
   // Read Supabase session on mount
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getSession().then(({ data }) => {
+
+    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       setEmail(data.session?.user?.email ?? null);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setEmail(session?.user?.email ?? null);
-    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, session: Session | null) => {
+        setEmail(session?.user?.email ?? null);
+      }
+    );
+
     return () => subscription.unsubscribe();
   }, []);
 

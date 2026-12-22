@@ -78,6 +78,22 @@ export interface Agent {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Navigation                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: number;
+}
+
+export interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+/* ------------------------------------------------------------------ */
 /*  Tasks                                                              */
 /* ------------------------------------------------------------------ */
 

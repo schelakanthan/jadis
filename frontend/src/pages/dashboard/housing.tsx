@@ -67,18 +67,18 @@ async function getAccessToken(): Promise<string | null> {
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const token = await getAccessToken();
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(init?.headers || {}),
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const headers = new Headers(init?.headers);
+  headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 
   const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
       const body = await res.json();
-      if (body?.detail) detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
+      if (body?.detail) {
+        detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
+      }
     } catch {
       const text = await res.text().catch(() => '');
       if (text) detail = text;
@@ -137,12 +137,17 @@ interface ConversationSummary {
 /* ------------------------------------------------------------------ */
 
 const FALLBACK_PROFILE: StudentProfile = {
+  id: 'demo-student',
   firstName: 'Student',
   lastName: '',
   email: '',
-  status: 'Student',
   avatarInitials: 'ST',
-} as StudentProfile;
+  status: 'Prospective Student',
+  university: null,
+  city: null,
+  countryOfOrigin: '',
+  isDemo: true,
+};
 
 const SUGGESTED_PROMPTS = [
   { icon: HomeIcon, label: 'Find an apartment in Germany', prompt: 'Find an apartment in Germany.' },
